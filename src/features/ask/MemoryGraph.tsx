@@ -8,6 +8,7 @@ import {
 } from "../../shared/api/graph";
 import { usePreferences } from "../../shared/preferences/PreferencesProvider";
 import type { ThemeId } from "../../shared/preferences/types";
+import { useCaptureModal } from "../capture/CaptureModalContext";
 import type { GraphSettings } from "./graphSettings";
 
 type Camera = {
@@ -44,6 +45,7 @@ const PALETTES: Record<ThemeId, GraphPalette> = {
       link: "#8faf92",
       voice: "#b0a0c4",
       photo: "#c9a08a",
+      vault: "#8eb8a8",
     },
     core: "#7eb5ae",
     edge: "#ecece8",
@@ -60,6 +62,7 @@ const PALETTES: Record<ThemeId, GraphPalette> = {
       link: "#747474",
       voice: "#555555",
       photo: "#3a3a3a",
+      vault: "#1f1f1f",
     },
     core: "#ffffff",
     edge: "#ececec",
@@ -86,8 +89,9 @@ type Props = {
   onOpenCluster?: (kind: GraphKind) => void;
 };
 
-export function MockMemoryGraph({ dimmed = false, settings, onOpenCluster }: Props) {
+export function MemoryGraph({ dimmed = false, settings, onOpenCluster }: Props) {
   const { theme } = usePreferences();
+  const { memoryEpoch } = useCaptureModal();
   const [ready, setReady] = useState(false);
   const onOpenClusterRef = useRef(onOpenCluster);
   onOpenClusterRef.current = onOpenCluster;
@@ -144,11 +148,18 @@ export function MockMemoryGraph({ dimmed = false, settings, onOpenCluster }: Pro
         let minY = Infinity;
         let maxX = -Infinity;
         let maxY = -Infinity;
-        for (const node of nodes) {
-          minX = Math.min(minX, node.x);
-          minY = Math.min(minY, node.y);
-          maxX = Math.max(maxX, node.x);
-          maxY = Math.max(maxY, node.y);
+        if (nodes.length === 0) {
+          minX = 0;
+          minY = 0;
+          maxX = graph.world;
+          maxY = graph.world;
+        } else {
+          for (const node of nodes) {
+            minX = Math.min(minX, node.x);
+            minY = Math.min(minY, node.y);
+            maxX = Math.max(maxX, node.x);
+            maxY = Math.max(maxY, node.y);
+          }
         }
         const span = Math.max(maxX - minX, maxY - minY, 1);
         cameraRef.current = {
@@ -177,7 +188,7 @@ export function MockMemoryGraph({ dimmed = false, settings, onOpenCluster }: Pro
     return () => {
       alive = false;
     };
-  }, [settings.mode, settings.limit, settings.focusKind, settings.kinds.join("|")]);
+  }, [settings.mode, settings.limit, settings.focusKind, settings.kinds.join("|"), memoryEpoch]);
 
   const paint = () => {
     const canvas = canvasRef.current;

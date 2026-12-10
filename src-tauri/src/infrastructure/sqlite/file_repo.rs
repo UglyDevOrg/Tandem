@@ -1,6 +1,6 @@
 use crate::domain::file::{NewStoredFile, StoredFile};
 use chrono::Utc;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 
 pub fn insert_file(
     conn: &Connection,
@@ -74,12 +74,63 @@ pub fn list_files_for_chat(
     Ok(rows)
 }
 
+pub fn set_file_memory_id(
+    conn: &Connection,
+    file_id: &str,
+    memory_id: &str,
+) -> Result<(), rusqlite::Error> {
+    conn.execute(
+        "UPDATE stored_files SET memory_id = ?1 WHERE id = ?2",
+        params![memory_id, file_id],
+    )?;
+    Ok(())
+}
+
+pub fn get_file(conn: &Connection, file_id: &str) -> Result<Option<StoredFile>, rusqlite::Error> {
+    conn.query_row(
+        "SELECT id, kind, name, mime, size_bytes, sha256, rel_path, created_at, chat_id, message_id
+         FROM stored_files WHERE id = ?1",
+        params![file_id],
+        map_file,
+    )
+    .optional()
+}
+
+pub fn list_files_for_memory(
+    conn: &Connection,
+    memory_id: &str,
+) -> Result<Vec<StoredFile>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT id, kind, name, mime, size_bytes, sha256, rel_path, created_at, chat_id, message_id
+         FROM stored_files
+         WHERE memory_id = ?1
+         ORDER BY created_at ASC",
+    )?;
+    let rows = stmt
+        .query_map(params![memory_id], map_file)?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
+}
+
 pub fn delete_files_for_chat(conn: &Connection, chat_id: &str) -> Result<Vec<String>, rusqlite::Error> {
     let files = list_files_for_chat(conn, chat_id)?;
     let rel_paths = files.iter().map(|f| f.rel_path.clone()).collect::<Vec<_>>();
     conn.execute(
         "DELETE FROM stored_files WHERE chat_id = ?1",
         params![chat_id],
+    )?;
+    Ok(rel_paths)
+}
+
+pub fn delete_files_for_memory(
+    conn: &Connection,
+    memory_id: &str,
+) -> Result<Vec<String>, rusqlite::Error> {
+    let files = list_files_for_memory(conn, memory_id)?;
+    let rel_paths = files.iter().map(|f| f.rel_path.clone()).collect::<Vec<_>>();
+    conn.execute(
+        "DELETE FROM stored_files WHERE memory_id = ?1",
+        params![memory_id],
     )?;
     Ok(rel_paths)
 }

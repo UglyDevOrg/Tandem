@@ -1,6 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 
-export type GraphKind = "note" | "chat" | "idea" | "doc" | "link" | "voice" | "photo";
+export type GraphKind =
+  | "note"
+  | "chat"
+  | "idea"
+  | "doc"
+  | "link"
+  | "voice"
+  | "photo"
+  | "vault";
 
 export type GraphMode = "overview" | "network";
 
@@ -44,8 +52,4 @@ export type GraphQuery = {
 
 export function memoryGraph(query: GraphQuery) {
   return invoke<MemoryGraphDto>("memory_graph", { query });
-}
-
-export function mockMemoryGraph(count = GRAPH_NETWORK_LIMIT) {
-  return invoke<MemoryGraphDto>("mock_memory_graph", { count });
 }

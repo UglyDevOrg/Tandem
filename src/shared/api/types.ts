@@ -19,10 +19,11 @@ export type ChatMessage = {
 };
 
 export type ChatAttachment = {
-  kind: "image" | "file" | "folder";
+  kind: "image" | "video" | "audio" | "file" | "folder";
   name: string;
   mime: string;
   data: string;
+  encoding?: "base64" | "utf8";
 };
 
 export type ChatResult = {

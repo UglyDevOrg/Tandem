@@ -22,7 +22,7 @@ impl AppPaths {
     }
 
     pub fn db_path(&self) -> PathBuf {
-        self.db_dir().join("memora.db")
+        self.db_dir().join("tandem.db")
     }
 
     pub fn files_dir(&self) -> PathBuf {
@@ -43,20 +43,30 @@ impl AppPaths {
 }
 
 pub fn migrate_legacy_db(root: &Path, db_path: &Path) -> io::Result<()> {
-    let legacy = root.join("memora.db");
-    if !legacy.exists() || db_path.exists() {
+    if db_path.exists() {
         return Ok(());
     }
     if let Some(parent) = db_path.parent() {
         fs::create_dir_all(parent)?;
     }
-    fs::rename(&legacy, db_path)?;
-    for suffix in ["-wal", "-shm"] {
-        let from = root.join(format!("memora.db{suffix}"));
-        if from.exists() {
-            let to = PathBuf::from(format!("{}{suffix}", db_path.display()));
-            let _ = fs::rename(from, to);
+
+    let candidates = [
+        root.join("db").join("memora.db"),
+        root.join("memora.db"),
+    ];
+    for legacy in candidates {
+        if !legacy.exists() {
+            continue;
         }
+        fs::rename(&legacy, db_path)?;
+        for suffix in ["-wal", "-shm"] {
+            let from = PathBuf::from(format!("{}{suffix}", legacy.display()));
+            if from.exists() {
+                let to = PathBuf::from(format!("{}{suffix}", db_path.display()));
+                let _ = fs::rename(from, to);
+            }
+        }
+        break;
     }
     Ok(())
 }

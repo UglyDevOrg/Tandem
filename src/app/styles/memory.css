@@ -1,0 +1,474 @@
+.memory-page {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.memory-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 14px;
+}
+
+.memory-top h1 {
+  margin: 0;
+  font-family: var(--brand);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.memory-top p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  max-width: 42ch;
+  line-height: 1.4;
+}
+
+.memory-library {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+}
+
+.memory-side {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  background: color-mix(in srgb, var(--bg) 72%, var(--surface));
+  border-right: 1px solid var(--line);
+  min-height: 0;
+}
+
+.memory-search {
+  margin: 12px 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.memory-search:focus {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.memory-side-error {
+  margin: 8px 12px 0;
+}
+
+.memory-nav {
+  padding: 8px 10px 14px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  overflow: auto;
+  min-height: 0;
+}
+
+.memory-nav-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.memory-nav-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  opacity: 0.85;
+}
+
+.memory-nav-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.memory-nav-btn:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.memory-nav-btn.is-active {
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+.memory-main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  background: var(--surface);
+}
+
+.memory-main-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.memory-title-input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 4px 0;
+  outline: none;
+}
+
+.memory-title-input:focus {
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.memory-title-input:disabled {
+  opacity: 0.6;
+}
+
+.memory-main-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.memory-add-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.memory-add-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+}
+
+.memory-add-btn:hover:not(:disabled) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.memory-add-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.memory-main-body {
+  overflow: auto;
+  padding: 18px 20px 24px;
+  min-height: 0;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.memory-note {
+  display: grid;
+  gap: 8px;
+}
+
+.memory-note > span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.memory-note textarea {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 10px 12px;
+  outline: none;
+}
+
+.memory-note textarea:focus {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.memory-note textarea:disabled {
+  opacity: 0.6;
+}
+
+.memory-files ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+  justify-items: start;
+}
+
+.memory-file-thumb {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.memory-file-thumb.is-wide {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.memory-file-meta {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: grid;
+  gap: 8px;
+}
+
+.memory-file-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-size: 12px;
+  background: transparent;
+  color: inherit;
+}
+
+.memory-file-card.is-image {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.memory-file-card.is-image img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.memory-file-card.is-media {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  justify-items: start;
+}
+
+.memory-file-card.is-media video {
+  display: block;
+  width: min(100%, 560px);
+  max-height: 320px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  pointer-events: none;
+}
+
+.memory-file-card.is-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.memory-file-card.is-row svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  color: var(--muted);
+}
+
+.memory-file-meta-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.memory-file-meta-text strong {
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memory-file-meta-text em {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.memory-audio {
+  width: 100%;
+}
+
+.memory-file-card.is-clickable {
+  font: inherit;
+  color: inherit;
+  cursor: zoom-in;
+  text-align: left;
+  background: transparent;
+}
+
+.memory-file-card.is-row.is-clickable {
+  cursor: pointer;
+}
+
+.memory-file-skel {
+  width: min(180px, 100%);
+  height: 180px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.memory-file-skel.is-large {
+  height: min(70vh, 640px);
+  max-width: min(92vw, 1100px);
+}
+
+.memory-file-card em {
+  color: var(--muted);
+  font-style: normal;
+}
+
+.photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+}
+
+.photo-lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: color-mix(in srgb, #000 78%, transparent);
+  cursor: pointer;
+}
+
+.photo-lightbox-stage {
+  position: relative;
+  z-index: 1;
+  max-width: min(92vw, 1100px);
+  max-height: 86vh;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+.photo-lightbox-stage img,
+.photo-lightbox-stage video {
+  display: block;
+  max-width: min(96vw, 1200px);
+  max-height: 90vh;
+  object-fit: contain;
+}
+
+.photo-lightbox-stage audio {
+  width: min(520px, 90vw);
+}
+
+.photo-lightbox-download {
+  color: #fff;
+  font-size: 15px;
+  text-decoration: underline;
+}
+
+.photo-lightbox-meta {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  color: #fff;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.photo-lightbox-nav {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  translate: 0 -50%;
+  width: 44px;
+  height: 44px;
+  font-size: 28px;
+  line-height: 1;
+  border: 1px solid color-mix(in srgb, #fff 28%, transparent);
+  background: color-mix(in srgb, #000 45%, transparent);
+  color: #fff;
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+.photo-lightbox-nav.is-prev {
+  left: 18px;
+}
+
+.photo-lightbox-nav.is-next {
+  right: 18px;
+}
+
+.photo-lightbox-close {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  color: #fff;
+}
+
+.photo-lightbox-close:hover:not(:disabled) {
+  color: #fff;
+  background: color-mix(in srgb, #fff 14%, transparent);
+}

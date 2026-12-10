@@ -1,8 +1,19 @@
-use crate::domain::memory::{MemoryItem, NewMemoryItem};
-use crate::infrastructure::sqlite;
+use crate::domain::file::StoredFile;
+use crate::domain::memory::{ChatAttachment, MemoryItem, NewMemoryItem};
+use crate::infrastructure::{sqlite, storage};
 use crate::state::AppState;
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use chrono::Utc;
+use serde::Serialize;
+use std::fs;
 use tauri::State;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredFileContent {
+    pub mime: String,
+    pub data: String,
+}
 
 #[tauri::command]
 pub fn list_memory(
@@ -11,6 +22,61 @@ pub fn list_memory(
 ) -> Result<Vec<MemoryItem>, String> {
     let conn = state.db.lock().map_err(|e| e.to_string())?;
     sqlite::list_items(&conn, kind.as_deref()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_memory(state: State<'_, AppState>, id: String) -> Result<MemoryItem, String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    sqlite::get_item(&conn, &id)
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "Запись не найдена.".into())
+}
+
+#[tauri::command]
+pub fn list_memory_files(
+    state: State<'_, AppState>,
+    memory_id: String,
+) -> Result<Vec<StoredFile>, String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    sqlite::list_files_for_memory(&conn, &memory_id).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn read_stored_file(
+    state: State<'_, AppState>,
+    file_id: String,
+) -> Result<StoredFileContent, String> {
+    let attachments_dir = state.paths.attachments_dir();
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    let file = sqlite::get_file(&conn, &file_id)
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "Файл не найден.".to_string())?;
+    drop(conn);
+    let bytes = fs::read(attachments_dir.join(&file.rel_path))
+        .map_err(|e| format!("Не удалось прочитать файл: {e}"))?;
+    Ok(StoredFileContent {
+        mime: file.mime,
+        data: STANDARD.encode(bytes),
+    })
+}
+
+#[tauri::command]
+pub fn delete_memory(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    let attachments_dir = state.paths.attachments_dir();
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    if sqlite::get_item(&conn, &id)
+        .map_err(|e| e.to_string())?
+        .is_none()
+    {
+        return Err("Запись не найдена.".into());
+    }
+    let rel_paths = sqlite::delete_files_for_memory(&conn, &id).map_err(|e| e.to_string())?;
+    sqlite::delete_item(&conn, &id).map_err(|e| e.to_string())?;
+    drop(conn);
+    for rel in rel_paths {
+        let _ = storage::remove_file_bytes(&attachments_dir, &rel);
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -26,4 +92,84 @@ pub fn add_memory(state: State<'_, AppState>, item: NewMemoryItem) -> Result<Mem
     let conn = state.db.lock().map_err(|e| e.to_string())?;
     sqlite::insert_item(&conn, &memory).map_err(|e| e.to_string())?;
     Ok(memory)
+}
+
+#[tauri::command]
+pub fn rename_memory(
+    state: State<'_, AppState>,
+    id: String,
+    title: String,
+) -> Result<MemoryItem, String> {
+    let title = title.trim().to_string();
+    if title.is_empty() {
+        return Err("Название не может быть пустым.".into());
+    }
+    let title: String = title.chars().take(96).collect();
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    if sqlite::get_item(&conn, &id)
+        .map_err(|e| e.to_string())?
+        .is_none()
+    {
+        return Err("Запись не найдена.".into());
+    }
+    sqlite::rename_item(&conn, &id, &title).map_err(|e| e.to_string())?;
+    sqlite::get_item(&conn, &id)
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "Запись не найдена.".into())
+}
+
+#[tauri::command]
+pub fn update_memory_body(
+    state: State<'_, AppState>,
+    id: String,
+    body: String,
+) -> Result<MemoryItem, String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    if sqlite::get_item(&conn, &id)
+        .map_err(|e| e.to_string())?
+        .is_none()
+    {
+        return Err("Запись не найдена.".into());
+    }
+    sqlite::update_item_body(&conn, &id, &body).map_err(|e| e.to_string())?;
+    sqlite::get_item(&conn, &id)
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "Запись не найдена.".into())
+}
+
+#[tauri::command]
+pub fn attach_memory_files(
+    state: State<'_, AppState>,
+    memory_id: String,
+    attachments: Vec<ChatAttachment>,
+) -> Result<Vec<StoredFile>, String> {
+    if attachments.is_empty() {
+        return Err("Добавь файл.".into());
+    }
+    if attachments.len() > 40 {
+        return Err("Слишком много вложений (максимум 40).".into());
+    }
+
+    let attachments_dir = state.paths.attachments_dir();
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    if sqlite::get_item(&conn, &memory_id)
+        .map_err(|e| e.to_string())?
+        .is_none()
+    {
+        return Err("Запись не найдена.".into());
+    }
+
+    let existing = sqlite::list_files_for_memory(&conn, &memory_id).map_err(|e| e.to_string())?;
+    if existing.len() + attachments.len() > 40 {
+        return Err("В записи слишком много файлов.".into());
+    }
+
+    let mut saved = Vec::with_capacity(attachments.len());
+    for item in &attachments {
+        let (stored_file, _) = storage::persist_attachment(&attachments_dir, item)?;
+        let file = sqlite::insert_file(&conn, &stored_file, None, None).map_err(|e| e.to_string())?;
+        sqlite::set_file_memory_id(&conn, &file.id, &memory_id).map_err(|e| e.to_string())?;
+        saved.push(file);
+    }
+    Ok(saved)
 }

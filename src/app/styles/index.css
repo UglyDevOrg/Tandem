@@ -3,5 +3,7 @@
 @import "./shell.css";
 @import "./ask.css";
 @import "./timeline.css";
+@import "./memory.css";
 @import "./api.css";
 @import "./settings.css";
+@import "./capture.css";

@@ -21,6 +21,19 @@ pub struct NewMemoryItem {
     pub related: String,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CaptureMemoryInput {
+    #[serde(default)]
+    pub body: String,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub kind: Option<String>,
+    #[serde(default)]
+    pub attachments: Vec<ChatAttachment>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AskResult {
@@ -43,6 +56,8 @@ pub struct ChatAttachment {
     pub name: String,
     pub mime: String,
     pub data: String,
+    #[serde(default)]
+    pub encoding: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

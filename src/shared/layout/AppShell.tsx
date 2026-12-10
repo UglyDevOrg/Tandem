@@ -1,14 +1,16 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { useCaptureModal } from "../../features/capture/CaptureModalContext";
 import { SettingsModal } from "../../features/settings/SettingsModal";
 import { useSettingsModal } from "../../features/settings/SettingsModalContext";
 import { useT } from "../i18n/useT";
-import { IconPlus, IconSearch, IconSettings, IconTimeline } from "../ui/icons";
+import { IconMemory, IconPlus, IconSearch, IconSettings, IconTimeline } from "../ui/icons";
 import { TitleBar } from "./TitleBar";
 import { useSideNav } from "./useSideNav";
 
 export function AppShell() {
   const t = useT();
   const { openSettings } = useSettingsModal();
+  const { openCapture } = useCaptureModal();
   const { width, collapsed, resizing, showLabels, toggleCollapsed, startResize } = useSideNav();
 
   return (
@@ -27,6 +29,15 @@ export function AppShell() {
               {showLabels && <span>{t("nav.ask")}</span>}
             </NavLink>
             <NavLink
+              to="/memory"
+              className="nav-btn"
+              title={t("nav.memory")}
+              tabIndex={collapsed ? -1 : undefined}
+            >
+              <IconMemory />
+              {showLabels && <span>{t("nav.memory")}</span>}
+            </NavLink>
+            <NavLink
               to="/timeline"
               className="nav-btn"
               title={t("nav.timeline")}
@@ -39,8 +50,8 @@ export function AppShell() {
               type="button"
               className="nav-btn"
               title={t("nav.add")}
-              disabled
               tabIndex={collapsed ? -1 : undefined}
+              onClick={openCapture}
             >
               <IconPlus />
               {showLabels && <span>{t("nav.add")}</span>}

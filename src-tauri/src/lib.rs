@@ -4,10 +4,11 @@ mod infrastructure;
 mod state;
 
 use application::commands::{
-    add_memory, ask_memory, chat_memory, clear_provider, create_chat, delete_chat,
-    get_active_provider, get_chat_messages, get_settings, list_chats, list_memory,
-    list_provider_models, list_providers, memory_graph, mock_memory_graph,
-    prepare_chat_attachments, save_provider, set_active_provider, set_model, test_provider,
+    add_memory, ask_memory, attach_memory_files, capture_memory, chat_memory, clear_provider,
+    create_chat, delete_chat, delete_memory, get_active_provider, get_chat_messages, get_memory,
+    get_settings, list_chats, list_memory, list_memory_files, list_provider_models, list_providers,
+    memory_graph, prepare_chat_attachments, read_stored_file, rename_memory, save_provider,
+    set_active_provider, set_model, test_provider, update_memory_body,
 };
 use infrastructure::storage::{migrate_legacy_db, AppPaths};
 use state::AppState;
@@ -33,6 +34,14 @@ pub fn run() {
             set_model,
             list_memory,
             add_memory,
+            capture_memory,
+            get_memory,
+            delete_memory,
+            rename_memory,
+            update_memory_body,
+            attach_memory_files,
+            list_memory_files,
+            read_stored_file,
             ask_memory,
             chat_memory,
             prepare_chat_attachments,
@@ -47,7 +56,6 @@ pub fn run() {
             set_active_provider,
             test_provider,
             list_provider_models,
-            mock_memory_graph,
             memory_graph
         ])
         .run(tauri::generate_context!())

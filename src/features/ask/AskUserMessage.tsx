@@ -5,9 +5,9 @@ type Props = {
   content: string;
 };
 
-function AttachIcon({ kind }: { kind: "image" | "file" | "folder" }) {
+function AttachIcon({ kind }: { kind: "image" | "video" | "audio" | "file" | "folder" }) {
   if (kind === "folder") return <IconFolder />;
-  if (kind === "image") return <IconImage />;
+  if (kind === "image" || kind === "video") return <IconImage />;
   return <IconFile />;
 }
 

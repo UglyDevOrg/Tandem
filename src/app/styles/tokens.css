@@ -15,6 +15,7 @@
   --link: light-dark(#2f2f2f, #dadada);
   --voice: light-dark(#4a4a4a, #aeaeae);
   --photo: light-dark(#5a5a5a, #8e8e8e);
+  --vault: light-dark(#2f2f2f, #a8a8a8);
   --scrollbar-track: light-dark(#e8e8e8, #1f1f1f);
   --scrollbar-thumb: light-dark(#b5b5b5, #8a8a8a);
   --scrollbar-thumb-hover: light-dark(#999999, #a6a6a6);
@@ -43,6 +44,7 @@
   --link: light-dark(#4d6a4f, #8faf92);
   --voice: light-dark(#6a5a78, #b0a0c4);
   --photo: light-dark(#8a6a52, #c9a08a);
+  --vault: light-dark(#3f6a5c, #8eb8a8);
   --scrollbar-track: light-dark(#e4e3df, #2a2a28);
   --scrollbar-thumb: light-dark(#b0afa9, #8f8e88);
   --scrollbar-thumb-hover: light-dark(#9a9993, #a8a7a1);

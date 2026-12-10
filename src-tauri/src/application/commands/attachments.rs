@@ -3,11 +3,8 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const MAX_ATTACHMENTS: usize = 12;
-const MAX_IMAGE_BYTES: u64 = 5 * 1024 * 1024;
-const MAX_FILE_CHARS: usize = 200_000;
-const MAX_FOLDER_FILES: usize = 40;
-const MAX_FOLDER_CHARS: usize = 200_000;
+const MAX_ATTACHMENTS: usize = 40;
+const MAX_FILE_BYTES: u64 = 80 * 1024 * 1024;
 
 #[tauri::command]
 pub fn prepare_chat_attachments(
@@ -20,11 +17,14 @@ pub fn prepare_chat_attachments(
 
     let cap = limit.unwrap_or(MAX_ATTACHMENTS).min(MAX_ATTACHMENTS);
     if cap == 0 {
-        return Err("Слишком много вложений (максимум 12).".into());
+        return Err("Слишком много вложений.".into());
     }
 
     let mut out = Vec::new();
-    for raw in paths.into_iter().take(cap) {
+    for raw in paths {
+        if out.len() >= cap {
+            break;
+        }
         let path = PathBuf::from(&raw);
         if !path.exists() {
             continue;
@@ -32,16 +32,13 @@ pub fn prepare_chat_attachments(
         let meta = fs::metadata(&path)
             .map_err(|e| format!("Не удалось прочитать {}: {e}", path.display()))?;
         if meta.is_dir() {
-            out.push(read_folder(&path)?);
+            collect_dir_files(&path, &path, &mut out, cap)?;
         } else if meta.is_file() {
             let name = path
                 .file_name()
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_else(|| "file".into());
             out.push(read_file(&path, &name)?);
-        }
-        if out.len() >= cap {
-            break;
         }
     }
 
@@ -51,65 +48,21 @@ pub fn prepare_chat_attachments(
     Ok(out)
 }
 
-fn read_folder(path: &Path) -> Result<ChatAttachment, String> {
-    let name = path
-        .file_name()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "folder".into());
-
-    let mut parts = Vec::new();
-    let mut included = 0usize;
-    let mut truncated = false;
-    let mut total_chars = 0usize;
-
-    walk_folder(
-        path,
-        path,
-        &mut parts,
-        &mut included,
-        &mut truncated,
-        &mut total_chars,
-    )?;
-
-    let mut data = if parts.is_empty() {
-        "(папка пуста или файлы не прочитаны)".to_string()
-    } else {
-        parts.join("\n\n")
-    };
-    if truncated {
-        data.push_str(&format!(
-            "\n\n… (показаны первые {included} файлов, остальное пропущено)"
-        ));
-    }
-
-    Ok(ChatAttachment {
-        kind: "folder".into(),
-        name,
-        mime: "inode/directory".into(),
-        data,
-    })
-}
-
-fn walk_folder(
+fn collect_dir_files(
     root: &Path,
     current: &Path,
-    parts: &mut Vec<String>,
-    included: &mut usize,
-    truncated: &mut bool,
-    total_chars: &mut usize,
+    out: &mut Vec<ChatAttachment>,
+    cap: usize,
 ) -> Result<(), String> {
-    if *included >= MAX_FOLDER_FILES || *total_chars >= MAX_FOLDER_CHARS {
-        *truncated = true;
+    if out.len() >= cap {
         return Ok(());
     }
-
     let meta = match fs::metadata(current) {
         Ok(meta) => meta,
         Err(_) => return Ok(()),
     };
-
     if meta.is_file() {
-        let rel = current
+        let name = current
             .strip_prefix(root)
             .map(|p| p.to_string_lossy().replace('\\', "/"))
             .unwrap_or_else(|_| {
@@ -118,131 +71,87 @@ fn walk_folder(
                     .map(|s| s.to_string_lossy().into_owned())
                     .unwrap_or_else(|| "file".into())
             });
-        let snippet = folder_file_snippet(current, &rel)?;
-        *total_chars += snippet.chars().count();
-        parts.push(snippet);
-        *included += 1;
-        if *included >= MAX_FOLDER_FILES || *total_chars >= MAX_FOLDER_CHARS {
-            *truncated = true;
-        }
+        out.push(read_file(current, &name)?);
         return Ok(());
     }
-
     if !meta.is_dir() {
         return Ok(());
     }
-
     let mut entries = match fs::read_dir(current) {
         Ok(rd) => rd.collect::<Result<Vec<_>, _>>().unwrap_or_default(),
         Err(_) => return Ok(()),
     };
     entries.sort_by_key(|entry| entry.file_name());
-
     for entry in entries {
-        if *included >= MAX_FOLDER_FILES || *total_chars >= MAX_FOLDER_CHARS {
-            *truncated = true;
+        if out.len() >= cap {
             break;
         }
-        walk_folder(
-            root,
-            &entry.path(),
-            parts,
-            included,
-            truncated,
-            total_chars,
-        )?;
+        collect_dir_files(root, &entry.path(), out, cap)?;
     }
     Ok(())
 }
 
-fn folder_file_snippet(path: &Path, rel: &str) -> Result<String, String> {
-    if is_image_path(path) {
-        return Ok(format!("[image: {rel}]"));
-    }
-
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(_) => return Ok(format!("[file: {rel}]\n(не удалось прочитать)")),
-    };
-
-    if looks_binary(&bytes) {
-        return Ok(format!(
-            "[file: {rel}]\n(binary file, {} bytes)",
-            bytes.len()
-        ));
-    }
-
-    let mut text = String::from_utf8_lossy(&bytes).into_owned();
-    let keep = MAX_FOLDER_CHARS.min(8_000);
-    if text.chars().count() > keep {
-        text = text.chars().take(keep).collect::<String>() + "\n…";
-    }
-    Ok(format!("[file: {rel}]\n{text}"))
-}
-
 fn read_file(path: &Path, name: &str) -> Result<ChatAttachment, String> {
     let meta = fs::metadata(path).map_err(|e| format!("Не удалось прочитать {name}: {e}"))?;
-    if is_image_path(path) {
-        if meta.len() > MAX_IMAGE_BYTES {
-            return Err(format!("Изображение слишком большое (максимум 5 МБ): {name}"));
-        }
-        let bytes = fs::read(path).map_err(|e| format!("Не удалось прочитать {name}: {e}"))?;
-        return Ok(ChatAttachment {
-            kind: "image".into(),
-            name: name.to_string(),
-            mime: image_mime(path),
-            data: STANDARD.encode(bytes),
-        });
+    if meta.len() > MAX_FILE_BYTES {
+        return Err(format!(
+            "Файл слишком большой (максимум 80 МБ): {name}"
+        ));
     }
-
     let bytes = fs::read(path).map_err(|e| format!("Не удалось прочитать {name}: {e}"))?;
-    if looks_binary(&bytes) {
-        return Ok(ChatAttachment {
-            kind: "file".into(),
-            name: name.to_string(),
-            mime: "application/octet-stream".into(),
-            data: format!("(binary file, {} bytes — содержимое не прочитано)", meta.len()),
-        });
-    }
-
-    let mut text = String::from_utf8_lossy(&bytes).into_owned();
-    if text.chars().count() > MAX_FILE_CHARS {
-        text = text.chars().take(MAX_FILE_CHARS).collect::<String>() + "\n…";
-    }
-
+    let (kind, mime) = classify_path(path, &bytes);
     Ok(ChatAttachment {
-        kind: "file".into(),
+        kind: kind.into(),
         name: name.to_string(),
-        mime: "text/plain".into(),
-        data: text,
+        mime,
+        data: STANDARD.encode(bytes),
+        encoding: Some("base64".into()),
     })
 }
 
-fn is_image_path(path: &Path) -> bool {
-    matches!(
-        path.extension()
-            .and_then(|e| e.to_str())
-            .map(|s| s.to_ascii_lowercase())
-            .as_deref(),
-        Some("png" | "jpg" | "jpeg" | "gif" | "webp")
-    )
-}
-
-fn image_mime(path: &Path) -> String {
-    match path
+fn classify_path(path: &Path, bytes: &[u8]) -> (&'static str, String) {
+    let ext = path
         .extension()
         .and_then(|e| e.to_str())
-        .map(|s| s.to_ascii_lowercase())
-        .as_deref()
-    {
-        Some("png") => "image/png".into(),
-        Some("jpg") | Some("jpeg") => "image/jpeg".into(),
-        Some("gif") => "image/gif".into(),
-        Some("webp") => "image/webp".into(),
-        _ => "image/png".into(),
+        .map(|s| s.to_ascii_lowercase());
+    match ext.as_deref() {
+        Some("png") => ("image", "image/png".into()),
+        Some("jpg") | Some("jpeg") => ("image", "image/jpeg".into()),
+        Some("gif") => ("image", "image/gif".into()),
+        Some("webp") => ("image", "image/webp".into()),
+        Some("bmp") => ("image", "image/bmp".into()),
+        Some("svg") => ("image", "image/svg+xml".into()),
+        Some("heic") => ("image", "image/heic".into()),
+        Some("mp4") => ("video", "video/mp4".into()),
+        Some("webm") => ("video", "video/webm".into()),
+        Some("mov") => ("video", "video/quicktime".into()),
+        Some("avi") => ("video", "video/x-msvideo".into()),
+        Some("mkv") => ("video", "video/x-matroska".into()),
+        Some("mp3") => ("audio", "audio/mpeg".into()),
+        Some("wav") => ("audio", "audio/wav".into()),
+        Some("ogg") => ("audio", "audio/ogg".into()),
+        Some("flac") => ("audio", "audio/flac".into()),
+        Some("m4a") => ("audio", "audio/mp4".into()),
+        Some("aac") => ("audio", "audio/aac".into()),
+        Some("pdf") => ("file", "application/pdf".into()),
+        Some("zip") => ("file", "application/zip".into()),
+        Some("json") => ("file", "application/json".into()),
+        Some("txt") | Some("md") | Some("csv") | Some("log") => {
+            ("file", "text/plain".into())
+        }
+        _ => {
+            if looks_like_image(bytes) {
+                ("image", "image/png".into())
+            } else {
+                ("file", "application/octet-stream".into())
+            }
+        }
     }
 }
 
-fn looks_binary(bytes: &[u8]) -> bool {
-    bytes.iter().take(8192).any(|b| *b == 0)
+fn looks_like_image(bytes: &[u8]) -> bool {
+    bytes.starts_with(&[0x89, b'P', b'N', b'G'])
+        || bytes.starts_with(&[0xFF, 0xD8, 0xFF])
+        || bytes.starts_with(b"GIF8")
+        || bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP")
 }

@@ -12,7 +12,7 @@ pub fn seed_if_empty(conn: &Connection) -> Result<(), rusqlite::Error> {
           'Идея: бот для лидов',
           'Переписка о релизе',
           'Голосовая заметка в дороге',
-          'Черновик ТЗ MeMora',
+          'Черновик ТЗ Tandem',
           'Заметка: не перегружать UI',
           'Статья про embeddings'
         );

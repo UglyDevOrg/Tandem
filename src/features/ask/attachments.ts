@@ -2,30 +2,22 @@ import type { ChatAttachment } from "../../shared/api/types";
 
 export type PendingAttachment = {
   id: string;
-  kind: "image" | "file" | "folder";
+  kind: "image" | "video" | "audio" | "file" | "folder";
   name: string;
   mime: string;
   data: string;
+  encoding?: "base64" | "utf8";
   previewUrl?: string;
 };
 
-const MAX_ATTACHMENTS = 12;
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_FILE_CHARS = 200_000;
-const MAX_FOLDER_FILES = 40;
-const MAX_FOLDER_CHARS = 200_000;
-const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp"]);
+const MAX_ATTACHMENTS = 40;
+const MAX_FILE_BYTES = 80 * 1024 * 1024;
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp|svg|heic)$/i;
+const VIDEO_EXT = /\.(mp4|webm|mov|avi|mkv|m4v)$/i;
+const AUDIO_EXT = /\.(mp3|wav|ogg|flac|m4a|aac|wma)$/i;
 
 function uid() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
-}
-
-function looksBinary(bytes: Uint8Array) {
-  const n = Math.min(bytes.length, 8192);
-  for (let i = 0; i < n; i += 1) {
-    if (bytes[i] === 0) return true;
-  }
-  return false;
 }
 
 function bytesToBase64(bytes: Uint8Array) {
@@ -37,90 +29,64 @@ function bytesToBase64(bytes: Uint8Array) {
   return btoa(binary);
 }
 
-function normalizeImageMime(mime: string, name: string) {
-  const lower = mime.toLowerCase();
-  if (IMAGE_TYPES.has(lower)) {
-    return lower === "image/jpg" ? "image/jpeg" : lower;
-  }
-  const ext = name.split(".").pop()?.toLowerCase();
-  if (ext === "png") return "image/png";
-  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
-  if (ext === "gif") return "image/gif";
-  if (ext === "webp") return "image/webp";
-  return "image/png";
+function classifyKind(file: File): PendingAttachment["kind"] {
+  const mime = (file.type || "").toLowerCase();
+  if (mime.startsWith("image/") || IMAGE_EXT.test(file.name)) return "image";
+  if (mime.startsWith("video/") || VIDEO_EXT.test(file.name)) return "video";
+  if (mime.startsWith("audio/") || AUDIO_EXT.test(file.name)) return "audio";
+  return "file";
 }
 
-function isImageFile(file: File) {
-  if (IMAGE_TYPES.has(file.type.toLowerCase())) return true;
-  return /\.(png|jpe?g|gif|webp)$/i.test(file.name);
+function mimeFor(file: File, kind: PendingAttachment["kind"]) {
+  if (file.type) return file.type;
+  if (kind === "image") return "image/png";
+  if (kind === "video") return "video/mp4";
+  if (kind === "audio") return "audio/mpeg";
+  return "application/octet-stream";
 }
 
 async function fileToPending(file: File, pathName?: string): Promise<PendingAttachment> {
   const name = pathName?.trim() || file.name || "file";
-  if (isImageFile(file)) {
-    if (file.size > MAX_IMAGE_BYTES) {
-      throw new Error(`IMAGE_TOO_LARGE:${name}`);
-    }
-    const buffer = new Uint8Array(await file.arrayBuffer());
-    const mime = normalizeImageMime(file.type, name);
-    return {
-      id: uid(),
-      kind: "image",
-      name,
-      mime,
-      data: bytesToBase64(buffer),
-      previewUrl: URL.createObjectURL(file),
-    };
+  if (file.size > MAX_FILE_BYTES) {
+    throw new Error(`FILE_TOO_LARGE:${name}`);
   }
-
+  const kind = classifyKind(file);
   const buffer = new Uint8Array(await file.arrayBuffer());
-  if (looksBinary(buffer)) {
-    return {
-      id: uid(),
-      kind: "file",
-      name,
-      mime: file.type || "application/octet-stream",
-      data: `(binary file, ${file.size} bytes — содержимое не прочитано)`,
-    };
-  }
-
-  let text = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
-  if (text.length > MAX_FILE_CHARS) {
-    text = `${text.slice(0, MAX_FILE_CHARS)}\n…`;
-  }
+  const mime = mimeFor(file, kind);
+  const previewUrl =
+    kind === "image" || kind === "video" || kind === "audio"
+      ? URL.createObjectURL(file)
+      : undefined;
   return {
     id: uid(),
-    kind: "file",
+    kind,
     name,
-    mime: file.type || "text/plain",
-    data: text,
+    mime,
+    data: bytesToBase64(buffer),
+    encoding: "base64",
+    previewUrl,
   };
 }
 
-async function folderFileSnippet(file: File, rel: string): Promise<string> {
-  if (isImageFile(file)) return `[image: ${rel}]`;
-  const buffer = new Uint8Array(await file.arrayBuffer());
-  if (looksBinary(buffer)) {
-    return `[file: ${rel}]\n(binary file, ${file.size} bytes)`;
+async function readEntry(entry: FileSystemEntry): Promise<PendingAttachment[]> {
+  if (entry.isDirectory) {
+    return readDirectoryAsFiles(entry as FileSystemDirectoryEntry);
   }
-  let text = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
-  if (text.length > 8000) text = `${text.slice(0, 8000)}\n…`;
-  return `[file: ${rel}]\n${text}`;
+  if (!entry.isFile) return [];
+  const fileEntry = entry as FileSystemFileEntry;
+  const file = await new Promise<File>((resolve, reject) => {
+    fileEntry.file(resolve, reject);
+  });
+  return [await fileToPending(file)];
 }
 
-async function readDirectoryAsFolder(
+async function readDirectoryAsFiles(
   entry: FileSystemDirectoryEntry,
-): Promise<PendingAttachment> {
-  const parts: string[] = [];
-  let included = 0;
-  let totalChars = 0;
-  let truncated = false;
+): Promise<PendingAttachment[]> {
+  const out: PendingAttachment[] = [];
 
   async function walk(dir: FileSystemDirectoryEntry, prefix: string) {
-    if (included >= MAX_FOLDER_FILES || totalChars >= MAX_FOLDER_CHARS) {
-      truncated = true;
-      return;
-    }
+    if (out.length >= MAX_ATTACHMENTS) return;
     const reader = dir.createReader();
     const children: FileSystemEntry[] = [];
     for (;;) {
@@ -132,20 +98,14 @@ async function readDirectoryAsFolder(
     }
 
     for (const child of children) {
-      if (included >= MAX_FOLDER_FILES || totalChars >= MAX_FOLDER_CHARS) {
-        truncated = true;
-        break;
-      }
+      if (out.length >= MAX_ATTACHMENTS) break;
       if (child.isFile) {
         const fileEntry = child as FileSystemFileEntry;
         const file = await new Promise<File>((resolve, reject) => {
           fileEntry.file(resolve, reject);
         });
         const rel = prefix ? `${prefix}/${file.name}` : file.name;
-        const snippet = await folderFileSnippet(file, rel);
-        parts.push(snippet);
-        totalChars += snippet.length;
-        included += 1;
+        out.push(await fileToPending(file, rel));
       } else if (child.isDirectory) {
         const next = prefix ? `${prefix}/${child.name}` : child.name;
         await walk(child as FileSystemDirectoryEntry, next);
@@ -154,31 +114,7 @@ async function readDirectoryAsFolder(
   }
 
   await walk(entry, "");
-  let data =
-    parts.length === 0 ? "(папка пуста или файлы не прочитаны)" : parts.join("\n\n");
-  if (truncated) {
-    data += `\n\n… (показаны первые ${included} файлов, остальное пропущено)`;
-  }
-
-  return {
-    id: uid(),
-    kind: "folder",
-    name: entry.name || "folder",
-    mime: "inode/directory",
-    data,
-  };
-}
-
-async function readEntry(entry: FileSystemEntry): Promise<PendingAttachment[]> {
-  if (entry.isDirectory) {
-    return [await readDirectoryAsFolder(entry as FileSystemDirectoryEntry)];
-  }
-  if (!entry.isFile) return [];
-  const fileEntry = entry as FileSystemFileEntry;
-  const file = await new Promise<File>((resolve, reject) => {
-    fileEntry.file(resolve, reject);
-  });
-  return [await fileToPending(file)];
+  return out;
 }
 
 export function revokeAttachment(item: PendingAttachment) {
@@ -192,8 +128,11 @@ export function pendingFromChat(items: ChatAttachment[]): PendingAttachment[] {
     name: item.name,
     mime: item.mime,
     data: item.data,
+    encoding: item.encoding,
     previewUrl:
-      item.kind === "image" ? `data:${item.mime};base64,${item.data}` : undefined,
+      item.kind === "image" && item.encoding !== "utf8"
+        ? `data:${item.mime};base64,${item.data}`
+        : undefined,
   }));
 }
 
@@ -207,6 +146,7 @@ export function toChatAttachments(items: PendingAttachment[]): ChatAttachment[] 
     name: item.name,
     mime: item.mime,
     data: item.data,
+    encoding: item.encoding ?? "base64",
   }));
 }
 
@@ -215,6 +155,8 @@ export function displayContent(text: string, items: PendingAttachment[]) {
   if (text.trim()) parts.push(text.trim());
   for (const item of items) {
     if (item.kind === "image") parts.push(`[image: ${item.name}]`);
+    else if (item.kind === "video") parts.push(`[video: ${item.name}]`);
+    else if (item.kind === "audio") parts.push(`[audio: ${item.name}]`);
     else if (item.kind === "folder") parts.push(`[folder: ${item.name}]`);
     else parts.push(`[file: ${item.name}]`);
   }
@@ -222,7 +164,7 @@ export function displayContent(text: string, items: PendingAttachment[]) {
 }
 
 export type ParsedUserAttach = {
-  kind: "image" | "file" | "folder";
+  kind: "image" | "video" | "audio" | "file" | "folder";
   name: string;
 };
 
@@ -230,12 +172,12 @@ export function parseUserContent(content: string): {
   text: string;
   attachments: ParsedUserAttach[];
 } {
-  const chunks = content.split(/\n\n(?=\[(?:image|file|folder): )/);
+  const chunks = content.split(/\n\n(?=\[(?:image|video|audio|file|folder): )/);
   const attachments: ParsedUserAttach[] = [];
   const textParts: string[] = [];
 
   for (const chunk of chunks) {
-    const match = chunk.match(/^\[(image|file|folder):\s*([^\]]+)\]/);
+    const match = chunk.match(/^\[(image|video|audio|file|folder):\s*([^\]]+)\]/);
     if (match) {
       attachments.push({
         kind: match[1] as ParsedUserAttach["kind"],

@@ -46,6 +46,15 @@ export function IconPanel({ className }: IconProps) {
   );
 }
 
+export function IconMemory({ className }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5z" />
+      <path d="M12 11.5 20 8M12 11.5 4 8M12 11.5V20" />
+    </svg>
+  );
+}
+
 export function IconChevron({ className }: IconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">

@@ -1,12 +1,12 @@
 [package]
-name = "memoracore"
+name = "tandem"
 version = "0.1.0"
-description = "MeMoraCore"
-authors = ["MeMoraCore"]
+description = "Tandem"
+authors = ["Tandem"]
 edition = "2021"
 
 [lib]
-name = "memoracore_lib"
+name = "tandem_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

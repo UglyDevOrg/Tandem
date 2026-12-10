@@ -12,8 +12,13 @@ pub use chat_repo::{
     rename_chat,
 };
 pub use connection::open;
-pub use file_repo::{attach_to_message, delete_files_for_chat, insert_file};
-pub use memory_repo::{insert_item, list_items, search_items};
+pub use file_repo::{
+    attach_to_message, delete_files_for_chat, delete_files_for_memory, get_file, insert_file,
+    list_files_for_memory, set_file_memory_id,
+};
+pub use memory_repo::{
+    delete_item, get_item, insert_item, list_items, rename_item, search_items, update_item_body,
+};
 pub use provider_repo::{
     clear_active_provider_id, delete_config, get_active_provider_id, get_config, list_configs,
     set_active_provider_id, upsert_config,

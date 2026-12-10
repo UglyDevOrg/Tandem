@@ -42,7 +42,7 @@ import {
   saveGraphSettings,
   type GraphSettings,
 } from "./graphSettings";
-import { MockMemoryGraph } from "./MockMemoryGraph";
+import { MemoryGraph } from "./MemoryGraph";
 
 type Mode = "search" | "chat";
 type MenuId = "model" | "mode" | "chats" | "graph" | "graphKinds" | null;
@@ -158,6 +158,7 @@ export function AskPage() {
     const raw = err instanceof Error ? err.message : String(err);
     if (raw === "TOO_MANY") return t("ask.attachTooMany");
     if (raw.startsWith("IMAGE_TOO_LARGE:")) return t("ask.attachImageTooLarge");
+    if (raw.startsWith("FILE_TOO_LARGE:")) return t("ask.attachFileTooLarge");
     return raw;
   }
 
@@ -479,7 +480,7 @@ export function AskPage() {
   return (
     <section className="ask-page">
       <div className="ask-canvas">
-        <MockMemoryGraph
+        <MemoryGraph
           dimmed={mode === "chat"}
           settings={graphSettings}
           onOpenCluster={(kind) => {

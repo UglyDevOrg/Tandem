@@ -122,6 +122,10 @@
   fill: color-mix(in srgb, var(--photo) 72%, var(--bg));
 }
 
+.n-vault {
+  fill: color-mix(in srgb, var(--vault) 72%, var(--bg));
+}
+
 .memory-graph .label {
   fill: var(--muted);
   font-size: 10px;

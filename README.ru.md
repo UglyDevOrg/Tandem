@@ -3,12 +3,12 @@
 </p>
 
 <h1 align="center">
-  MeMoraCore<br />
+  Tandem<br />
   <small>Твоя память. Твой ИИ. Твой контроль.</small>
 </h1>
 
 <p align="center">
-  <img src="public/logo.png" alt="MeMoraCore" width="140" height="140" />
+  <img src="public/logo.png" alt="Tandem" width="140" height="140" />
 </p>
 
 <h3 align="center">

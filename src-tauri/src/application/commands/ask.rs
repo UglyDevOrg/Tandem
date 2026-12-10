@@ -224,18 +224,29 @@ fn compose_user_payload(
                 });
                 parts.push(format!("[image: {name}]"));
             }
+            "video" => parts.push(format!("[video: {name}]")),
+            "audio" => parts.push(format!("[audio: {name}]")),
             "file" | "folder" => {
                 let label = if item.kind == "folder" {
                     "folder"
                 } else {
                     "file"
                 };
-                let body = item.data.trim();
-                if body.is_empty() {
-                    parts.push(format!("[{label}: {name}]\n(empty)"));
+                let encoding = item
+                    .encoding
+                    .as_deref()
+                    .unwrap_or("")
+                    .eq_ignore_ascii_case("base64");
+                if encoding {
+                    parts.push(format!("[{label}: {name}]"));
                 } else {
-                    let clipped: String = body.chars().take(200_000).collect();
-                    parts.push(format!("[{label}: {name}]\n{clipped}"));
+                    let body = item.data.trim();
+                    if body.is_empty() {
+                        parts.push(format!("[{label}: {name}]\n(empty)"));
+                    } else {
+                        let clipped: String = body.chars().take(200_000).collect();
+                        parts.push(format!("[{label}: {name}]\n{clipped}"));
+                    }
                 }
             }
             other => return Err(format!("Неизвестный тип вложения: {other}")),

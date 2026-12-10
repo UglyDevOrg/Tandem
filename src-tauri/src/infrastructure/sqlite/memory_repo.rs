@@ -62,6 +62,40 @@ pub fn search_items(conn: &Connection, query: &str) -> Result<Vec<MemoryItem>, r
     Ok(rows)
 }
 
+pub fn get_item(conn: &Connection, id: &str) -> Result<Option<MemoryItem>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT id, kind, title, body, created_at, related
+         FROM memory_items WHERE id = ?1",
+    )?;
+    let mut rows = stmt.query(params![id])?;
+    if let Some(row) = rows.next()? {
+        Ok(Some(map_item(row)?))
+    } else {
+        Ok(None)
+    }
+}
+
+pub fn delete_item(conn: &Connection, id: &str) -> Result<(), rusqlite::Error> {
+    conn.execute("DELETE FROM memory_items WHERE id = ?1", params![id])?;
+    Ok(())
+}
+
+pub fn rename_item(conn: &Connection, id: &str, title: &str) -> Result<(), rusqlite::Error> {
+    conn.execute(
+        "UPDATE memory_items SET title = ?1 WHERE id = ?2",
+        params![title, id],
+    )?;
+    Ok(())
+}
+
+pub fn update_item_body(conn: &Connection, id: &str, body: &str) -> Result<(), rusqlite::Error> {
+    conn.execute(
+        "UPDATE memory_items SET body = ?1 WHERE id = ?2",
+        params![body, id],
+    )?;
+    Ok(())
+}
+
 fn map_item(row: &rusqlite::Row<'_>) -> Result<MemoryItem, rusqlite::Error> {
     Ok(MemoryItem {
         id: row.get(0)?,

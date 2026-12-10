@@ -14,7 +14,16 @@ export type GraphSettings = {
   limit: number;
 };
 
-export const ALL_KINDS: GraphKind[] = ["note", "chat", "idea", "doc", "link", "voice", "photo"];
+export const ALL_KINDS: GraphKind[] = [
+  "note",
+  "chat",
+  "idea",
+  "doc",
+  "link",
+  "voice",
+  "photo",
+  "vault",
+];
 
 const DEFAULTS: GraphSettings = {
   mode: "overview",

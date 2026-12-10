@@ -1,6 +1,6 @@
 use rusqlite::{params, Connection, OptionalExtension};
 
-const LATEST: u32 = 1;
+const LATEST: u32 = 2;
 
 pub fn run(conn: &Connection) -> Result<(), rusqlite::Error> {
     conn.execute_batch(
@@ -17,6 +17,7 @@ pub fn run(conn: &Connection) -> Result<(), rusqlite::Error> {
         version += 1;
         match version {
             1 => migrate_v1(conn)?,
+            2 => migrate_v2(conn)?,
             _ => {}
         }
         set_version(conn, version)?;
@@ -72,6 +73,14 @@ fn migrate_v1(conn: &Connection) -> Result<(), rusqlite::Error> {
         );
         CREATE INDEX IF NOT EXISTS idx_message_attachments_file_id ON message_attachments(file_id);
         ",
+    )?;
+    Ok(())
+}
+
+fn migrate_v2(conn: &Connection) -> Result<(), rusqlite::Error> {
+    let _ = conn.execute("ALTER TABLE stored_files ADD COLUMN memory_id TEXT", []);
+    conn.execute_batch(
+        "CREATE INDEX IF NOT EXISTS idx_stored_files_memory_id ON stored_files(memory_id);",
     )?;
     Ok(())
 }

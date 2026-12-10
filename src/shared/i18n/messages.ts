@@ -2,6 +2,7 @@ import type { Locale } from "../preferences/types";
 
 export type MessageKey =
   | "nav.ask"
+  | "nav.memory"
   | "nav.timeline"
   | "nav.add"
   | "nav.settings"
@@ -63,6 +64,7 @@ export type MessageKey =
   | "ask.dropHint"
   | "ask.attachTooMany"
   | "ask.attachImageTooLarge"
+  | "ask.attachFileTooLarge"
   | "ask.graph"
   | "ask.graphOverview"
   | "ask.graphNetwork"
@@ -76,6 +78,27 @@ export type MessageKey =
   | "timeline.ideas"
   | "timeline.chats"
   | "timeline.docs"
+  | "timeline.loading"
+  | "memory.title"
+  | "memory.empty"
+  | "memory.subtitle"
+  | "memory.filters"
+  | "memory.all"
+  | "memory.search"
+  | "memory.detail"
+  | "memory.delete"
+  | "memory.files"
+  | "memory.pick"
+  | "memory.noBody"
+  | "memory.closePhoto"
+  | "memory.prevPhoto"
+  | "memory.nextPhoto"
+  | "memory.rename"
+  | "memory.addFiles"
+  | "memory.titleEmpty"
+  | "memory.note"
+  | "memory.noteHint"
+  | "memory.openFile"
   | "kind.idea"
   | "kind.chat"
   | "kind.doc"
@@ -83,11 +106,22 @@ export type MessageKey =
   | "kind.note"
   | "kind.voice"
   | "kind.photo"
+  | "kind.vault"
   | "day.today"
-  | "day.yesterday";
+  | "day.yesterday"
+  | "capture.title"
+  | "capture.hint"
+  | "capture.placeholder"
+  | "capture.kind"
+  | "capture.kindAuto"
+  | "capture.save"
+  | "capture.saving"
+  | "capture.saved"
+  | "capture.empty";
 
 const ru: Record<MessageKey, string> = {
   "nav.ask": "Спросить",
+  "nav.memory": "Память",
   "nav.timeline": "Timeline",
   "nav.add": "Добавить",
   "nav.settings": "Настройки",
@@ -147,21 +181,43 @@ const ru: Record<MessageKey, string> = {
   "ask.attach": "Прикрепить",
   "ask.removeAttach": "Убрать вложение",
   "ask.dropHint": "Отпусти файлы сюда",
-  "ask.attachTooMany": "Слишком много вложений (максимум 12).",
+  "ask.attachTooMany": "Слишком много вложений (максимум 40).",
   "ask.attachImageTooLarge": "Изображение слишком большое (максимум 5 МБ).",
+  "ask.attachFileTooLarge": "Файл слишком большой (максимум 80 МБ).",
   "ask.graph": "Граф",
   "ask.graphOverview": "Обзор",
   "ask.graphNetwork": "Сеть",
   "ask.graphTypes": "Типы",
   "ask.graphAll": "Все",
-  "timeline.title": "Memory Timeline",
-  "timeline.empty": "В памяти пока пусто. Добавь первую запись.",
-  "timeline.subtitle": "Перемещайся по времени: идеи, проекты, документы и мысли рядом с текущими задачами.",
+  "timeline.title": "Timeline",
+  "timeline.empty": "Пока пусто. Добавь первую запись.",
+  "timeline.subtitle": "История добавлений по дням.",
   "timeline.filters": "Тип записей",
   "timeline.all": "Все",
   "timeline.ideas": "Идеи",
   "timeline.chats": "Переписки",
   "timeline.docs": "Документы",
+  "timeline.loading": "Загрузка…",
+  "memory.title": "Память",
+  "memory.empty": "В памяти пока пусто. Добавь первую запись.",
+  "memory.subtitle": "Библиотека записей и файлов.",
+  "memory.filters": "Тип записей",
+  "memory.all": "Все",
+  "memory.search": "Поиск по памяти…",
+  "memory.detail": "Запись",
+  "memory.delete": "Удалить запись",
+  "memory.files": "Файлы",
+  "memory.pick": "Выбери запись слева.",
+  "memory.noBody": "Без текста.",
+  "memory.closePhoto": "Закрыть",
+  "memory.prevPhoto": "Предыдущее фото",
+  "memory.nextPhoto": "Следующее фото",
+  "memory.rename": "Название",
+  "memory.addFiles": "Добавить файлы",
+  "memory.titleEmpty": "Название не может быть пустым.",
+  "memory.note": "Заметка",
+  "memory.noteHint": "Текст, ссылки, мысли…",
+  "memory.openFile": "Открыть",
   "kind.idea": "Идея",
   "kind.chat": "Переписка",
   "kind.doc": "Документ",
@@ -169,12 +225,23 @@ const ru: Record<MessageKey, string> = {
   "kind.note": "Заметка",
   "kind.voice": "Голос",
   "kind.photo": "Фото",
+  "kind.vault": "Мультипапка",
   "day.today": "Сегодня",
   "day.yesterday": "Вчера",
+  "capture.title": "В память",
+  "capture.hint": "Просто вставь текст или файл. Тип определится сам, если не выбрать.",
+  "capture.placeholder": "Что сохранить…",
+  "capture.kind": "Тип",
+  "capture.kindAuto": "Авто",
+  "capture.save": "Сохранить",
+  "capture.saving": "Сохраняю…",
+  "capture.saved": "Сохранено",
+  "capture.empty": "Добавь текст или файл.",
 };
 
 const en: Record<MessageKey, string> = {
   "nav.ask": "Ask",
+  "nav.memory": "Memory",
   "nav.timeline": "Timeline",
   "nav.add": "Add",
   "nav.settings": "Settings",
@@ -234,21 +301,43 @@ const en: Record<MessageKey, string> = {
   "ask.attach": "Attach",
   "ask.removeAttach": "Remove attachment",
   "ask.dropHint": "Drop files here",
-  "ask.attachTooMany": "Too many attachments (max 12).",
+  "ask.attachTooMany": "Too many attachments (max 40).",
   "ask.attachImageTooLarge": "Image is too large (max 5 MB).",
+  "ask.attachFileTooLarge": "File is too large (max 80 MB).",
   "ask.graph": "Graph",
   "ask.graphOverview": "Overview",
   "ask.graphNetwork": "Network",
   "ask.graphTypes": "Types",
   "ask.graphAll": "All",
-  "timeline.title": "Memory Timeline",
-  "timeline.empty": "Memory is empty. Add the first entry.",
-  "timeline.subtitle": "Move through time: ideas, projects, documents, and thoughts next to current work.",
+  "timeline.title": "Timeline",
+  "timeline.empty": "Nothing yet. Add the first entry.",
+  "timeline.subtitle": "Addition history by day.",
   "timeline.filters": "Entry types",
   "timeline.all": "All",
   "timeline.ideas": "Ideas",
   "timeline.chats": "Chats",
   "timeline.docs": "Documents",
+  "timeline.loading": "Loading…",
+  "memory.title": "Memory",
+  "memory.empty": "Memory is empty. Add the first entry.",
+  "memory.subtitle": "Library of entries and files.",
+  "memory.filters": "Entry types",
+  "memory.all": "All",
+  "memory.search": "Search memory…",
+  "memory.detail": "Entry",
+  "memory.delete": "Delete entry",
+  "memory.files": "Files",
+  "memory.pick": "Pick an entry on the left.",
+  "memory.noBody": "No text.",
+  "memory.closePhoto": "Close",
+  "memory.prevPhoto": "Previous photo",
+  "memory.nextPhoto": "Next photo",
+  "memory.rename": "Title",
+  "memory.addFiles": "Add files",
+  "memory.titleEmpty": "Title cannot be empty.",
+  "memory.note": "Note",
+  "memory.noteHint": "Text, links, thoughts…",
+  "memory.openFile": "Open",
   "kind.idea": "Idea",
   "kind.chat": "Chat",
   "kind.doc": "Document",
@@ -256,8 +345,18 @@ const en: Record<MessageKey, string> = {
   "kind.note": "Note",
   "kind.voice": "Voice",
   "kind.photo": "Photo",
+  "kind.vault": "Multi folder",
   "day.today": "Today",
   "day.yesterday": "Yesterday",
+  "capture.title": "To memory",
+  "capture.hint": "Just paste text or a file. Type is detected automatically unless you pick one.",
+  "capture.placeholder": "What to save…",
+  "capture.kind": "Type",
+  "capture.kindAuto": "Auto",
+  "capture.save": "Save",
+  "capture.saving": "Saving…",
+  "capture.saved": "Saved",
+  "capture.empty": "Add text or a file.",
 };
 
 const catalogs: Record<Locale, Record<MessageKey, string>> = { ru, en };
